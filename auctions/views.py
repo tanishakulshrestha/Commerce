@@ -5,6 +5,7 @@ from django.http import HttpResponseRedirect
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.contrib import messages
+import logging
 from decimal import Decimal
 
 from .models import User, Listing, Bid, Comment
@@ -12,6 +13,8 @@ from .models import User, Listing, Bid, Comment
 # ML (SAFE)
 from .ml.model_loader import get_model
 import pandas as pd
+
+logger = logging.getLogger(__name__)
 
 
 # -----------------------------
@@ -116,7 +119,11 @@ def predict_price(listing):
 def listing(request, listing_id):
     listing = get_object_or_404(Listing, pk=listing_id)
 
-    predicted_price = predict_price(listing)
+    try:
+        predicted_price = predict_price(listing)
+    except Exception:
+        logger.exception("Price prediction failed for listing %s", listing.id)
+        predicted_price = None
 
     bids = listing.bids.all()
     highest_bid = bids.order_by("-amount").first()
