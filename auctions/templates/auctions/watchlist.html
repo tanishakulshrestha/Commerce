@@ -1,17 +1,6 @@
 {% extends "auctions/layout.html" %}
-
+{% block title %}Your watchlist — Commerce{% endblock %}
 {% block body %}
-<h2>Your Watchlist</h2>
-
-{% if listings %}
-    {% for listing in listings %}
-        <div class="card">
-            <h3>{{ listing.title }}</h3>
-            <p>{{ listing.description }}</p>
-            <a href="{% url 'listing' listing.id %}">View Listing</a>
-        </div>
-    {% endfor %}
-{% else %}
-    <p>No items in watchlist.</p>
-{% endif %}
+<section class="page-heading"><div><span class="eyebrow">Kept close</span><h1>Your watchlist.</h1><p>Auctions you’re keeping an eye on.</p></div><a class="heading-link" href="{% url 'index' %}">Explore listings <span aria-hidden="true">↗</span></a></section>
+{% if listings %}<section class="listing-grid" aria-label="Watchlist listings">{% for listing in listings %}<article class="listing-card"><a class="listing-image" href="{% url 'listing' listing.id %}">{% if listing.image_url %}<img src="{{ listing.image_url }}" alt="{{ listing.title }}" loading="lazy">{% else %}<div class="image-placeholder"><span>{{ listing.title|first|upper }}</span></div>{% endif %}<span class="listing-status">{% if listing.active %}Open for bids{% else %}Auction closed{% endif %}</span></a><div class="listing-content"><div class="listing-meta"><span class="badge">{{ listing.category|default:"Curated find" }}</span></div><h3><a href="{% url 'listing' listing.id %}">{{ listing.title }}</a></h3><p class="listing-description">{{ listing.description }}</p><div class="card-bottom"><div><span class="price-label">Starting bid</span><span class="price">₹ {{ listing.starting_bid }}</span></div><a class="card-arrow" href="{% url 'listing' listing.id %}" aria-label="View listing">↗</a></div></div></article>{% endfor %}</section>{% else %}<div class="empty-state"><span class="eyebrow">Saved for later</span><h3>Your watchlist is waiting.</h3><p class="muted">Keep the finds you love close by. Add a listing to your watchlist and it’ll be here.</p><a class="button" href="{% url 'index' %}">Explore listings <span aria-hidden="true">↗</span></a></div>{% endif %}
 {% endblock %}

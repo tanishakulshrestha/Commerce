@@ -127,4 +127,8 @@ STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
 STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
 
+# Keep app static assets available when running locally with DEBUG=False,
+# even before collectstatic has populated STATIC_ROOT.
+WHITENOISE_USE_FINDERS = True
+
 

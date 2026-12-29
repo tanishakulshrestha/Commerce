@@ -84,6 +84,7 @@ def create(request):
             title=request.POST["title"],
             description=request.POST["description"],
             starting_bid=request.POST["starting_bid"],
+            category=request.POST.get("category", ""),
             image_url=request.POST.get("image_url"),
             owner=request.user
         )

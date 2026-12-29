@@ -1,32 +1,3 @@
 {% extends "auctions/layout.html" %}
-
-{% block body %}
-<h2>Create New Listing</h2>
-
-<form method="post">
-    {% csrf_token %}
-
-    <label>Title</label>
-    <input type="text" name="title" required>
-
-    <label>Description</label>
-    <textarea name="description" required></textarea>
-
-    <label>Starting Bid</label>
-    <input type="number" name="starting_bid" required>
-
-    <label>Category</label>
-    <select name="category">
-        <option>Electronics</option>
-        <option>Fashion</option>
-        <option>Books</option>
-        <option>Sports</option>
-        <option>Home Decor</option>
-    </select>
-
-    <label>Image URL (optional)</label>
-    <input type="url" name="image_url">
-
-    <button type="submit">Create Listing</button>
-</form>
-{% endblock %}
+{% block title %}List something good — Commerce{% endblock %}
+{% block body %}<section class="create-wrap"><div class="page-heading"><div><span class="eyebrow">Pass it on</span><h1>List something good.</h1><p>Give a considered find its next chapter.</p></div></div><div class="create-card"><p class="intro">A clear description helps the right person find your listing.</p><form method="post" action="{% url 'create_listing' %}">{% csrf_token %}<div class="form-field"><label class="field-label" for="title">Listing title</label><input id="title" type="text" name="title" maxlength="64" required placeholder="What are you passing on?"></div><div class="form-field"><label class="field-label" for="description">Description</label><textarea id="description" name="description" required placeholder="Tell people what makes it special…"></textarea></div><div class="form-grid"><div class="form-field"><label class="field-label" for="starting_bid">Starting bid (₹)</label><input id="starting_bid" type="number" name="starting_bid" step="0.01" min="0" required placeholder="0.00"></div><div class="form-field"><label class="field-label" for="category">Category</label><select id="category" name="category"><option>Electronics</option><option>Fashion</option><option>Books</option><option>Sports</option><option>Home Decor</option></select></div><div class="form-field full"><label class="field-label" for="image_url">Image URL <span class="muted">(optional)</span></label><input id="image_url" type="url" name="image_url" placeholder="https://…"></div></div><button class="submit-button" type="submit">Publish listing <span aria-hidden="true">↗</span></button></form></div></section>{% endblock %}

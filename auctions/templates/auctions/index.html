@@ -1,31 +1,28 @@
 {% extends "auctions/layout.html" %}
-
+{% block title %}Discover finds — Commerce{% endblock %}
 {% block body %}
-
-<h2>Active Listings</h2>
-
+<section class="page-heading">
+    <div><span class="eyebrow">A marketplace for the considered</span><h1>Find your next<br>favorite thing.</h1><p>One of a kind finds, waiting for a new home.</p></div>
+    <a class="heading-link" href="{% if user.is_authenticated %}{% url 'create_listing' %}{% else %}{% url 'register' %}{% endif %}">{% if user.is_authenticated %}Have something to sell? <span aria-hidden="true">↗</span>{% else %}Join the marketplace <span aria-hidden="true">↗</span>{% endif %}</a>
+</section>
 {% if listings %}
+<section class="listing-grid" aria-label="Active listings">
     {% for listing in listings %}
-        <div class="card">
-            <h3>{{ listing.title }}</h3>
-
-            <span class="badge">{{ listing.category }}</span>
-
-            {% if listing.image_url %}
-                <img src="{{ listing.image_url }}" width="250">
-            {% endif %}
-
-            <p>{{ listing.description }}</p>
-
-            <p class="price">₹ {{ listing.starting_bid }}</p>
-
-            <a href="{% url 'listing' listing.id %}" class="button">
-    View Listing
-</a>
-
+    <article class="listing-card">
+        <a class="listing-image" href="{% url 'listing' listing.id %}" aria-label="View {{ listing.title }}">
+            {% if listing.image_url %}<img src="{{ listing.image_url }}" alt="{{ listing.title }}" loading="lazy">{% else %}<div class="image-placeholder"><span>{{ listing.title|first|upper }}</span></div>{% endif %}
+            <span class="listing-status">Open for bids</span>
+        </a>
+        <div class="listing-content">
+            <div class="listing-meta"><span class="badge">{{ listing.category|default:"Curated find" }}</span><span class="item-count">Live auction</span></div>
+            <h3><a href="{% url 'listing' listing.id %}">{{ listing.title }}</a></h3>
+            <p class="listing-description">{{ listing.description }}</p>
+            <div class="card-bottom"><div><span class="price-label">Starting bid</span><span class="price">₹ {{ listing.starting_bid }}</span></div><a class="card-arrow" href="{% url 'listing' listing.id %}" aria-label="View listing">↗</a></div>
         </div>
+    </article>
     {% endfor %}
+</section>
 {% else %}
-    <p>No active listings.</p>
+<div class="empty-state"><span class="eyebrow">A little room to discover</span><h3>The next great find starts here.</h3><p class="muted">There aren’t any active listings at the moment. Check back soon or bring something special to the marketplace.</p><a class="button" href="{% if user.is_authenticated %}{% url 'create_listing' %}{% else %}{% url 'register' %}{% endif %}">List an item <span aria-hidden="true">↗</span></a></div>
 {% endif %}
 {% endblock %}
