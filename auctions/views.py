@@ -4,15 +4,15 @@ from django.db import IntegrityError
 from django.http import HttpResponseRedirect
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
-
-from .models import User, Listing, Bid, Comment
 from django.contrib import messages
 from decimal import Decimal
-from .ml.predict import predict_price
-from django.apps import apps
+
+from .models import User, Listing, Bid, Comment
+
+# ML (SAFE)
+from .ml.model_loader import get_model
 import pandas as pd
-from django.contrib.auth.decorators import login_required
-from django.contrib import messages
+
 
 # -----------------------------
 # INDEX / ACTIVE LISTINGS
@@ -75,27 +75,38 @@ def register(request):
 
 
 # -----------------------------
-# CREATE LISTING (FIXED)
+# CREATE LISTING
 # -----------------------------
 @login_required
 def create(request):
     if request.method == "POST":
-        title = request.POST["title"]
-        description = request.POST["description"]
-        starting_bid = request.POST["starting_bid"]
-        image_url = request.POST.get("image_url")
-
         Listing.objects.create(
-            title=title,
-            description=description,
-            starting_bid=starting_bid,
-            image_url=image_url,
+            title=request.POST["title"],
+            description=request.POST["description"],
+            starting_bid=request.POST["starting_bid"],
+            image_url=request.POST.get("image_url"),
             owner=request.user
         )
-
         return redirect("index")
 
     return render(request, "auctions/create.html")
+
+
+# -----------------------------
+# ML PREDICTION (SAFE & SINGLE)
+# -----------------------------
+def predict_price(listing):
+    model = get_model()
+
+    data = pd.DataFrame([{
+        "category": listing.category,
+        "title_length": len(listing.title),
+        "description_length": len(listing.description),
+        "number_of_images": 1 if listing.image_url else 0
+    }])
+
+    prediction = model.predict(data)[0]
+    return round(float(prediction), 2)
 
 
 # -----------------------------
@@ -120,12 +131,17 @@ def listing(request, listing_id):
         "predicted_price": predicted_price
     })
 
+
+# -----------------------------
+# WATCHLIST
+# -----------------------------
 @login_required
 def watchlist(request):
     listings = request.user.watchlisted_items.all()
     return render(request, "auctions/watchlist.html", {
         "listings": listings
     })
+
 
 @login_required
 def toggle_watchlist(request, listing_id):
@@ -140,47 +156,6 @@ def toggle_watchlist(request, listing_id):
 
     return redirect("listing", listing_id=listing.id)
 
-def listing_detail(request, listing_id):
-    listing = Listing.objects.get(id=listing_id)
-
-    title_length = len(listing.title)
-    description_length = len(listing.description)
-    number_of_images = listing.images.count()
-
-    predicted_price = predict_price(
-        listing.category,
-        title_length,
-        description_length,
-        number_of_images
-    )
-
-    return render(request, "auctions/listing.html", {
-        "listing": listing,
-        "predicted_price": predicted_price
-    })
-
-@login_required
-def create_listing(request):
-    if request.method == "POST":
-        title = request.POST["title"]
-        description = request.POST["description"]
-        starting_bid = request.POST["starting_bid"]
-        category = request.POST["category"]
-        image_url = request.POST.get("image_url")
-
-        listing = Listing.objects.create(
-            title=title,
-            description=description,
-            starting_bid=starting_bid,
-            category=category,
-            image_url=image_url,
-            owner=request.user
-        )
-
-        messages.success(request, "Listing created successfully!")
-        return redirect("listing", listing_id=listing.id)
-
-    return render(request, "auctions/create_listing.html")
 
 # -----------------------------
 # PLACE BID
@@ -219,6 +194,11 @@ def place_bid(request, listing_id):
 
     messages.success(request, "Bid placed successfully!")
     return redirect("listing", listing_id=listing.id)
+
+
+# -----------------------------
+# CLOSE AUCTION
+# -----------------------------
 @login_required
 def close_auction(request, listing_id):
     listing = get_object_or_404(Listing, pk=listing_id)
@@ -232,20 +212,12 @@ def close_auction(request, listing_id):
 
     messages.success(request, "Auction closed successfully.")
     return redirect("listing", listing_id=listing.id)
+
+
+# -----------------------------
+# COMMENTS
+# -----------------------------
 @login_required
-def toggle_watchlist(request, listing_id):
-    listing = get_object_or_404(Listing, pk=listing_id)
-
-    if request.user in listing.watchlist.all():
-        listing.watchlist.remove(request.user)
-        messages.info(request, "Removed from watchlist.")
-    else:
-        listing.watchlist.add(request.user)
-        messages.success(request, "Added to watchlist.")
-
-    return redirect("listing", listing_id=listing.id)
-@login_required
-
 def add_comment(request, listing_id):
     listing = get_object_or_404(Listing, pk=listing_id)
 
@@ -261,19 +233,3 @@ def add_comment(request, listing_id):
     )
 
     return redirect("listing", listing_id=listing.id)
-
-def predict_price(listing):
-    app_config = apps.get_app_config("auctions")
-    model = app_config.model
-
-    import pandas as pd
-
-    data = pd.DataFrame([{
-        "category": listing.category,
-        "title_length": len(listing.title),
-        "description_length": len(listing.description),
-        "number_of_images": 1 if listing.image_url else 0
-    }])
-
-    predicted_price = model.predict(data)[0]
-    return round(float(predicted_price), 2)

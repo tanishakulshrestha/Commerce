@@ -1,7 +1,7 @@
 Django>=5.0
 gunicorn
 whitenoise
-
+pillow
 pandas
 numpy
 scikit-learn
